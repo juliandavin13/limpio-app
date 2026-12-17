@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LimpioApp | Control de Ventas y Stock</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f8;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Ocultar flechas en inputs numéricos */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Animaciones suaves */
+        .fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Scrollbar limpio */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-24">
+
+    <!-- Contenedor principal mobile-first centrado en desktop -->
+    <div class="max-w-md mx-auto min-h-screen bg-[#f4f7f8] relative shadow-xl sm:border-x sm:border-slate-200 flex flex-col">
+
+        <!-- Header Superior -->
+        <header class="bg-gradient-to-r from-teal-600 to-cyan-600 text-white px-4 pt-5 pb-4 rounded-b-3xl shadow-md sticky top-0 z-20">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-white/20 p-2 rounded-2xl backdrop-blur-sm">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight tracking-tight">LimpioApp</h1>
+                        <p class="text-[11px] text-teal-100 font-medium" id="header-subtitle">Ventas por gramo y stock</p>
+                    </div>
+                </div>
+                <div id="low-stock-badge" class="hidden bg-amber-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm animate-pulse cursor-pointer" onclick="switchTab('stock')">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                    <span id="low-stock-count">0</span> bajo
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenido Dinámico -->
+        <main class="flex-1 px-4 pt-4 space-y-4">
+
+            <!-- ========================================== -->
+            <!-- PESTAÑA 1: VENDER / INICIO                 -->
+            <!-- ========================================== -->
+            <section id="tab-vender" class="fade-in space-y-4">
+                
+                <!-- Tarjetas Resumen compactas (Hoy / Mes) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Resumen Hoy -->
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hoy</span>
+                            <span class="text-[10px] font-semibold bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full" id="stat-hoy-cant">0 vtas</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-slate-800 leading-tight" id="stat-hoy-total">$ 0</div>
+                        <div class="text-[11px] font-medium text-slate-500 mt-0.5">Cobrado: <span class="font-bold text-teal-700" id="stat-hoy-cobrado">$ 0</span></div>
+                        <div class="text-xs font-semibold text-emerald-600 mt-1 flex items-center gap-1">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                            <span id="stat-hoy-ganancia">$ 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Resumen Mes -->
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Este mes</span>
+                            <span class="text-[10px] font-semibold bg-cyan-50 text-cyan-700 px-2 py-0.5 rounded-full" id="stat-mes-cant">0 vtas</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-slate-800 leading-tight" id="stat-mes-total">$ 0</div>
+                        <div class="text-[11px] font-medium text-slate-500 mt-0.5">Cobrado: <span class="font-bold text-cyan-700" id="stat-mes-cobrado">$ 0</span></div>
+                        <div class="text-xs font-semibold text-emerald-600 mt-1 flex items-center gap-1">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                            <span id="stat-mes-ganancia">$ 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta destacada Por Cobrar (Deudas) -->
+                <div onclick="switchTab('deudas')" class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-amber-500/15 text-amber-600 p-2.5 rounded-2xl">
+                            <i data-lucide="hand-coins" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Por cobrar (Deudas)</div>
+                            <div class="text-xl font-extrabold text-amber-900 leading-tight" id="stat-deuda-total">$ 0</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-500 text-white px-2.5 py-1 rounded-full shadow-sm">
+                            <span id="stat-deuda-cant">0</span> pend.
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Formulario Rápido de Nueva Venta -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-5 h-5 text-teal-600"></i>
+                            Nueva Venta
+                        </h2>
+                        <button type="button" onclick="resetSaleForm()" class="text-xs font-medium text-slate-400 hover:text-teal-600 flex items-center gap-1">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Limpiar
+                        </button>
+                    </div>
+
+                    <!-- Selector de Producto -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Producto</label>
+                        <select id="sale-product" onchange="onSaleProductChange()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm font-semibold rounded-2xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition">
+                            <!-- Opciones generadas por JS -->
+                        </select>
+                    </div>
+
+                    <!-- Cantidad en gramos + botones rápidos -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs font-semibold text-slate-500">Cantidad (gramos)</label>
+                            <span id="sale-stock-hint" class="text-[11px] font-medium text-teal-600"></span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="sale-grams" inputmode="numeric" placeholder="Ej: 500" oninput="updateSalePreview()" class="w-full bg-slate-50 border border-slate-200 text-slate-900 text-lg font-bold rounded-2xl px-4 py-3 pr-12 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">g</span>
+                        </div>
+                        <!-- Botones de acceso rápido -->
+                        <div class="grid grid-cols-4 gap-2 mt-2.5">
+                            <button type="button" onclick="addGrams(100)" class="py-2 rounded-xl bg-teal-50 text-teal-700 font-bold text-xs hover:bg-teal-100 active:scale-95 transition border border-teal-100">+100g</button>
+                            <button type="button" onclick="addGrams(250)" class="py-2 rounded-xl bg-teal-50 text-teal-700 font-bold text-xs hover:bg-teal-100 active:scale-95 transition border border-teal-100">+250g</button>
+                            <button type="button" onclick="addGrams(500)" class="py-2 rounded-xl bg-teal-50 text-teal-700 font-bold text-xs hover:bg-teal-100 active:scale-95 transition border border-teal-100">+500g</button>
+                            <button type="button" onclick="addGrams(1000)" class="py-2 rounded-xl bg-teal-50 text-teal-700 font-bold text-xs hover:bg-teal-100 active:scale-95 transition border border-teal-100">+1 kg</button>
+                        </div>
+                    </div>
+
+                    <!-- Ajuste manual de Precio de venta por kg -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1.5">Precio x kg ($)</label>
+                            <input type="number" id="sale-price-kg" inputmode="decimal" oninput="updateSalePreview()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm font-bold rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1.5">Medio de pago</label>
+                            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                                <button type="button" id="pay-efectivo" onclick="setPaymentMethod('Efectivo')" class="py-2 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-sm transition">Efectivo</button>
+                                <button type="button" id="pay-transferencia" onclick="setPaymentMethod('Transferencia')" class="py-2 rounded-xl text-xs font-bold text-slate-500 transition">Transf.</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estado de Pago: Pagado / Pendiente (Fiado) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado de pago</label>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
+                            <button type="button" id="status-pagado" onclick="setPaymentStatus('pagado')" class="py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Pagado
+                            </button>
+                            <button type="button" id="status-pendiente" onclick="setPaymentStatus('pendiente')" class="py-2.5 rounded-xl text-xs font-bold text-slate-500 transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="clock" class="w-4 h-4"></i> Pendiente / Fiado
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Cliente y Nota / Fecha estimada de pago -->
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1.5" id="sale-client-label">Cliente <span class="font-normal text-slate-400">(opcional)</span></label>
+                            <input type="text" id="sale-client" placeholder="Ej: María (vecina)" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm font-medium rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1.5">Nota / Fecha estimada de pago <span class="font-normal text-slate-400">(opcional)</span></label>
+                            <input type="text" id="sale-note" placeholder="Ej: paga el viernes, pago con $5000" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        </div>
+                    </div>
+
+                    <!-- Vista previa Total y Ganancia -->
+                    <div class="bg-gradient-to-br from-slate-50 to-teal-50/60 border border-teal-100 rounded-2xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Total a cobrar</div>
+                            <div class="text-2xl font-extrabold text-slate-900 leading-tight" id="preview-total">$ 0</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[11px] font-semibold text-emerald-600 uppercase tracking-wide">Ganancia est.</div>
+                            <div class="text-lg font-extrabold text-emerald-600" id="preview-profit">$ 0</div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Registrar Venta -->
+                    <button type="button" onclick="registerSale()" class="w-full bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-base py-4 rounded-2xl shadow-lg shadow-teal-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        Registrar Venta
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- PESTAÑA 2: STOCK / PRODUCTOS               -->
+            <!-- ========================================== -->
+            <section id="tab-stock" class="hidden fade-in space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Mis Productos</h2>
+                        <p class="text-xs text-slate-500">Controlá costos, precios y gramos en stock</p>
+                    </div>
+                    <button type="button" onclick="openProductModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Nuevo
+                    </button>
+                </div>
+
+                <!-- Lista de productos -->
+                <div id="products-list" class="space-y-3">
+                    <!-- Tarjetas generadas por JS -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- PESTAÑA: DEUDAS / PAGOS PENDIENTES         -->
+            <!-- ========================================== -->
+            <section id="tab-deudas" class="hidden fade-in space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Deudas por Cobrar</h2>
+                        <p class="text-xs text-slate-500">Controlá quién te debe y registrá cobros</p>
+                    </div>
+                </div>
+
+                <!-- Resumen total de deudas -->
+                <div class="bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-3xl p-4 shadow-md flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-100">Total pendiente</div>
+                        <div class="text-2xl font-extrabold leading-tight" id="deudas-total-amount">$ 0</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs font-bold bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full" id="deudas-total-count">0 ventas</div>
+                    </div>
+                </div>
+
+                <!-- Buscador por cliente -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="deudas-search" oninput="renderDeudas()" placeholder="Buscar por nombre de cliente..." class="w-full bg-white border border-slate-200 text-slate-800 text-sm rounded-2xl pl-10 pr-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                </div>
+
+                <!-- Resumen agrupado por cliente -->
+                <div id="deudas-by-client" class="space-y-2.5">
+                    <!-- Generado por JS -->
+                </div>
+
+                <!-- Detalle de ventas pendientes -->
+                <div class="space-y-2.5 pt-1">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Detalle de ventas pendientes</h3>
+                    <div id="deudas-list" class="space-y-2.5">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- PESTAÑA 3: HISTORIAL Y BACKUP              -->
+            <!-- ========================================== -->
+            <section id="tab-historial" class="hidden fade-in space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Historial de Ventas</h2>
+                        <p class="text-xs text-slate-500" id="history-summary-text">0 ventas mostradas</p>
+                    </div>
+                </div>
+
+                <!-- Filtros -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 space-y-2.5">
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" onclick="setHistoryPeriod('hoy')" id="flt-hoy" class="py-1.5 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-sm transition">Hoy</button>
+                        <button type="button" onclick="setHistoryPeriod('mes')" id="flt-mes" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">Este mes</button>
+                        <button type="button" onclick="setHistoryPeriod('todo')" id="flt-todo" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">Todo</button>
+                    </div>
+                    <!-- Filtro rápido de estado -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" onclick="setHistoryStatus('todas')" id="flt-st-todas" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition">Todas</button>
+                        <button type="button" onclick="setHistoryStatus('pagado')" id="flt-st-pagado" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">Pagadas</button>
+                        <button type="button" onclick="setHistoryStatus('pendiente')" id="flt-st-pendiente" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">Pendientes</button>
+                    </div>
+                    <select id="flt-payment" onchange="renderHistory()" class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="Todos">Todos los medios de pago</option>
+                        <option value="Efectivo">Solo Efectivo</option>
+                        <option value="Transferencia">Solo Transferencia</option>
+                    </select>
+                </div>
+
+                <!-- Resumen del filtro actual -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-teal-50 border border-teal-100 rounded-2xl p-3">
+                        <div class="text-[11px] font-semibold text-teal-700">Total filtrado</div>
+                        <div class="text-base font-extrabold text-teal-900" id="hist-total">$ 0</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+                        <div class="text-[11px] font-semibold text-emerald-700">Ganancia filtrada</div>
+                        <div class="text-base font-extrabold text-emerald-900" id="hist-profit">$ 0</div>
+                    </div>
+                </div>
+
+                <!-- Lista de ventas -->
+                <div id="sales-list" class="space-y-2.5">
+                    <!-- Generado por JS -->
+                </div>
+
+                <!-- Sección de Respaldo / Backup -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3 mt-4">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="database" class="w-4 h-4 text-teal-600"></i>
+                        Respaldo de Datos
+                    </h3>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Tus datos se guardan automáticamente en este celular. Exportá un CSV para abrir en Excel/Sheets o un JSON para guardar copia de seguridad.
+                    </p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportCSV()" class="py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Exportar CSV
+                        </button>
+                        <button type="button" onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i> Backup JSON
+                        </button>
+                    </div>
+                    <div>
+                        <label class="w-full py-2.5 px-3 rounded-xl bg-cyan-50 text-cyan-700 border border-cyan-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Importar Backup JSON
+                            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Barra de Navegación Inferior Fija -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex justify-around items-center z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+            <button type="button" onclick="switchTab('vender')" id="nav-vender" class="flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-teal-600 bg-teal-50 transition">
+                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">Vender</span>
+            </button>
+            <button type="button" onclick="switchTab('stock')" id="nav-stock" class="flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-slate-400 hover:text-slate-600 transition relative">
+                <i data-lucide="package" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">Stock</span>
+            </button>
+            <button type="button" onclick="switchTab('deudas')" id="nav-deudas" class="flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-slate-400 hover:text-slate-600 transition relative">
+                <i data-lucide="hand-coins" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">Deudas</span>
+                <span id="nav-deudas-badge" class="hidden absolute top-0.5 right-2 bg-red-500 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-sm">0</span>
+            </button>
+            <button type="button" onclick="switchTab('historial')" id="nav-historial" class="flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-slate-400 hover:text-slate-600 transition">
+                <i data-lucide="history" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">Historial</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: NUEVO / EDITAR PRODUCTO             -->
+    <!-- ========================================== -->
+    <div id="modal-product" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 fade-in shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800" id="modal-product-title">Nuevo Producto</h3>
+                <button type="button" onclick="closeModal('modal-product')" class="p-1.5 rounded-full bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input type="hidden" id="prod-id">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Nombre del producto</label>
+                    <input type="text" id="prod-name" placeholder="Ej: Jabón en polvo baja espuma" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Stock actual (g)</label>
+                        <input type="number" id="prod-stock" inputmode="numeric" placeholder="Ej: 5000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Alerta stock bajo (g)</label>
+                        <input type="number" id="prod-min-stock" inputmode="numeric" value="500" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Costo x kg ($)</label>
+                        <input type="number" id="prod-cost" inputmode="decimal" placeholder="Ej: 2800" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Precio venta x kg ($)</label>
+                        <input type="number" id="prod-price" inputmode="decimal" placeholder="Ej: 4800" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-product')" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">Cancelar</button>
+                <button type="button" onclick="saveProduct()" class="flex-1 py-3 rounded-xl bg-teal-600 text-white font-bold text-sm shadow-md">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: REPONER STOCK                       -->
+    <!-- ========================================== -->
+    <div id="modal-restock" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 fade-in shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800">Reponer Stock</h3>
+                <button type="button" onclick="closeModal('modal-restock')" class="p-1.5 rounded-full bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input type="hidden" id="restock-id">
+            <p class="text-sm text-slate-600">Sumar gramos a <strong id="restock-name" class="text-slate-900"></strong></p>
+            <div class="relative">
+                <input type="number" id="restock-grams" inputmode="numeric" placeholder="Ej: 1000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-lg font-bold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">g</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setRestockVal(500)" class="py-2 rounded-xl bg-teal-50 text-teal-700 text-xs font-bold">+500g</button>
+                <button type="button" onclick="setRestockVal(1000)" class="py-2 rounded-xl bg-teal-50 text-teal-700 text-xs font-bold">+1 kg</button>
+                <button type="button" onclick="setRestockVal(5000)" class="py-2 rounded-xl bg-teal-50 text-teal-700 text-xs font-bold">+5 kg</button>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeModal('modal-restock')" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">Cancelar</button>
+                <button type="button" onclick="confirmRestock()" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-md">Sumar al stock</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: CONFIRMACIÓN (reemplaza confirm())  -->
+    <!-- ========================================== -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 space-y-4 fade-in shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-red-50 text-red-500 mx-auto flex items-center justify-center">
+                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-800" id="confirm-title">¿Estás seguro?</h3>
+                <p class="text-xs text-slate-500 mt-1" id="confirm-desc"></p>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">Cancelar</button>
+                <button type="button" id="confirm-btn-ok" class="flex-1 py-2.5 rounded-xl bg-red-500 text-white font-bold text-sm">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificaciones (reemplaza alert()) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 max-w-[90%]">
+        <i data-lucide="check" class="w-4 h-4 text-emerald-400" id="toast-icon"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        // ==========================================
+        // ESTADO Y PERSISTENCIA (localStorage)
+        // ==========================================
+        const STORAGE_KEY_PRODUCTS = 'limpioapp_products_v1';
+        const STORAGE_KEY_SALES = 'limpioapp_sales_v1';
+
+        // Productos de ejemplo iniciales
+        const DEFAULT_PRODUCTS = [
+            { id: 'p1', name: 'Jabón en polvo baja espuma', stock: 4500, costPerKg: 2600, pricePerKg: 4500, minStock: 500 },
+            { id: 'p2', name: 'Bicarbonato de sodio', stock: 1200, costPerKg: 1800, pricePerKg: 3500, minStock: 500 },
+            { id: 'p3', name: 'Percarbonato de sodio', stock: 400, costPerKg: 4200, pricePerKg: 7200, minStock: 500 },
+            { id: 'p4', name: 'Ácido cítrico en polvo', stock: 1800, costPerKg: 3900, pricePerKg: 6500, minStock: 500 }
+        ];
+
+        let products = [];
+        let sales = [];
+        let currentPaymentMethod = 'Efectivo';
+        let currentPaymentStatus = 'pagado';
+        let currentHistoryPeriod = 'hoy';
+        let currentHistoryStatus = 'todas';
+        let confirmCallback = null;
+
+        function loadData() {
+            try {
+                const storedP = localStorage.getItem(STORAGE_KEY_PRODUCTS);
+                const storedS = localStorage.getItem(STORAGE_KEY_SALES);
+                products = storedP ? JSON.parse(storedP) : [...DEFAULT_PRODUCTS];
+                sales = storedS ? JSON.parse(storedS) : [];
+                // Compatibilidad con ventas antiguas sin campo paymentStatus
+                sales = sales.map(s => ({
+                    ...s,
+                    paymentStatus: s.paymentStatus || 'pagado',
+                    client: s.client || '',
+                    paidAt: s.paidAt || (s.paymentStatus === 'pendiente' ? null : s.date)
+                }));
+                if (!storedP) saveProducts();
+            } catch (e) {
+                console.error('Error cargando datos:', e);
+                products = [...DEFAULT_PRODUCTS];
+                sales = [];
+            }
+        }
+
+        function saveProducts() {
+            localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+        }
+
+        function saveSales() {
+            localStorage.setItem(STORAGE_KEY_SALES, JSON.stringify(sales));
+        }
+
+        // Formateo de pesos argentinos ($ con separador de miles)
+        function formatARS(num) {
+            return '$ ' + Math.round(num).toLocaleString('es-AR');
+        }
+
+        function formatGrams(g) {
+            if (g >= 1000) {
+                const kg = (g / 1000).toFixed(2).replace(/\.?0+$/, '');
+                return `${g.toLocaleString('es-AR')} g (${kg} kg)`;
+            }
+            return `${g.toLocaleString('es-AR')} g`;
+        }
+
+        // ==========================================
+        // NOTIFICACIONES (TOAST) Y MODALES
+        // ==========================================
+        let toastTimeout;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-msg');
+            text.textContent = msg;
+            if (type === 'error') {
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 text-red-400';
+            } else {
+                icon.setAttribute('data-lucide', 'check');
+                icon.className = 'w-4 h-4 text-emerald-400';
+            }
+            lucide.createIcons();
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function openModal(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function openConfirm(title, desc, onConfirm, okText = 'Eliminar', okClass = 'bg-red-500 text-white') {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            const okBtn = document.getElementById('confirm-btn-ok');
+            okBtn.textContent = okText;
+            okBtn.className = `flex-1 py-2.5 rounded-xl font-bold text-sm ${okClass}`;
+            confirmCallback = onConfirm;
+            okBtn.onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeModal('modal-confirm');
+            };
+            openModal('modal-confirm');
+        }
+
+        // ==========================================
+        // NAVEGACIÓN DE PESTAÑAS
+        // ==========================================
+        function switchTab(tab) {
+            ['vender', 'stock', 'deudas', 'historial'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const nav = document.getElementById(`nav-${t}`);
+                nav.className = 'flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-slate-400 hover:text-slate-600 transition relative';
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tab}`);
+            activeNav.className = tab === 'deudas'
+                ? 'flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-amber-600 bg-amber-50 transition relative'
+                : 'flex flex-col items-center gap-1 py-1.5 px-3.5 rounded-2xl text-teal-600 bg-teal-50 transition relative';
+
+            if (tab === 'vender') {
+                populateSaleSelect();
+                renderStats();
+            } else if (tab === 'stock') {
+                renderProducts();
+            } else if (tab === 'deudas') {
+                renderDeudas();
+            } else if (tab === 'historial') {
+                renderHistory();
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // PESTAÑA 1: VENDER / MÉTRICAS
+        // ==========================================
+        function renderStats() {
+            const now = new Date();
+            const todayStr = now.toISOString().slice(0, 10);
+            const monthStr = now.toISOString().slice(0, 7);
+
+            let hoyTotal = 0, hoyCobrado = 0, hoyProfit = 0, hoyCant = 0;
+            let mesTotal = 0, mesCobrado = 0, mesProfit = 0, mesCant = 0;
+            let deudaTotal = 0, deudaCant = 0;
+
+            sales.forEach(s => {
+                const dateStr = s.date.slice(0, 10);
+                const sMonthStr = s.date.slice(0, 7);
+                const isPaid = (s.paymentStatus || 'pagado') === 'pagado';
+
+                if (dateStr === todayStr) {
+                    hoyTotal += s.total;
+                    hoyProfit += s.profit;
+                    hoyCant++;
+                    if (isPaid) hoyCobrado += s.total;
+                }
+                if (sMonthStr === monthStr) {
+                    mesTotal += s.total;
+                    mesProfit += s.profit;
+                    mesCant++;
+                    if (isPaid) mesCobrado += s.total;
+                }
+                if (!isPaid) {
+                    deudaTotal += s.total;
+                    deudaCant++;
+                }
+            });
+
+            document.getElementById('stat-hoy-total').textContent = formatARS(hoyTotal);
+            document.getElementById('stat-hoy-cobrado').textContent = formatARS(hoyCobrado);
+            document.getElementById('stat-hoy-ganancia').textContent = formatARS(hoyProfit);
+            document.getElementById('stat-hoy-cant').textContent = `${hoyCant} ${hoyCant === 1 ? 'vta' : 'vtas'}`;
+
+            document.getElementById('stat-mes-total').textContent = formatARS(mesTotal);
+            document.getElementById('stat-mes-cobrado').textContent = formatARS(mesCobrado);
+            document.getElementById('stat-mes-ganancia').textContent = formatARS(mesProfit);
+            document.getElementById('stat-mes-cant').textContent = `${mesCant} ${mesCant === 1 ? 'vta' : 'vtas'}`;
+
+            document.getElementById('stat-deuda-total').textContent = formatARS(deudaTotal);
+            document.getElementById('stat-deuda-cant').textContent = deudaCant;
+
+            // Badge rojo en la pestaña Deudas
+            const deudasBadge = document.getElementById('nav-deudas-badge');
+            if (deudaCant > 0) {
+                deudasBadge.classList.remove('hidden');
+                deudasBadge.textContent = deudaCant;
+            } else {
+                deudasBadge.classList.add('hidden');
+            }
+
+            // Alerta de stock bajo en el header
+            const lowStockCount = products.filter(p => p.stock <= (p.minStock ?? 500)).length;
+            const badge = document.getElementById('low-stock-badge');
+            if (lowStockCount > 0) {
+                badge.classList.remove('hidden');
+                document.getElementById('low-stock-count').textContent = lowStockCount;
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function populateSaleSelect() {
+            const sel = document.getElementById('sale-product');
+            const currentVal = sel.value;
+            sel.innerHTML = '';
+            if (products.length === 0) {
+                sel.innerHTML = '<option value="">Agregá productos en la pestaña Stock</option>';
+                return;
+            }
+            products.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.name} (${p.stock.toLocaleString('es-AR')} g)`;
+                sel.appendChild(opt);
+            });
+            if (currentVal && products.some(p => p.id === currentVal)) {
+                sel.value = currentVal;
+            }
+            onSaleProductChange();
+        }
+
+        function onSaleProductChange() {
+            const id = document.getElementById('sale-product').value;
+            const prod = products.find(p => p.id === id);
+            if (!prod) {
+                document.getElementById('sale-stock-hint').textContent = '';
+                document.getElementById('sale-price-kg').value = '';
+                updateSalePreview();
+                return;
+            }
+            document.getElementById('sale-price-kg').value = prod.pricePerKg;
+            const hint = document.getElementById('sale-stock-hint');
+            hint.textContent = `Disponible: ${prod.stock.toLocaleString('es-AR')} g`;
+            hint.className = prod.stock <= (prod.minStock ?? 500)
+                ? 'text-[11px] font-bold text-amber-600'
+                : 'text-[11px] font-medium text-teal-600';
+            updateSalePreview();
+        }
+
+        function addGrams(amount) {
+            const input = document.getElementById('sale-grams');
+            const current = parseFloat(input.value) || 0;
+            input.value = current + amount;
+            updateSalePreview();
+        }
+
+        function setPaymentMethod(method) {
+            currentPaymentMethod = method;
+            const btnEf = document.getElementById('pay-efectivo');
+            const btnTr = document.getElementById('pay-transferencia');
+            if (method === 'Efectivo') {
+                btnEf.className = 'py-2 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-sm transition';
+                btnTr.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 transition';
+            } else {
+                btnTr.className = 'py-2 rounded-xl text-xs font-bold bg-white text-teal-700 shadow-sm transition';
+                btnEf.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 transition';
+            }
+        }
+
+        function setPaymentStatus(status) {
+            currentPaymentStatus = status;
+            const btnPag = document.getElementById('status-pagado');
+            const btnPen = document.getElementById('status-pendiente');
+            const clientLabel = document.getElementById('sale-client-label');
+            const clientInput = document.getElementById('sale-client');
+
+            if (status === 'pagado') {
+                btnPag.className = 'py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+                btnPen.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-500 transition flex items-center justify-center gap-1.5';
+                clientLabel.innerHTML = 'Cliente <span class="font-normal text-slate-400">(opcional)</span>';
+                clientInput.classList.remove('border-amber-400', 'bg-amber-50/40');
+                clientInput.classList.add('border-slate-200', 'bg-slate-50');
+            } else {
+                btnPen.className = 'py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+                btnPag.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-500 transition flex items-center justify-center gap-1.5';
+                clientLabel.innerHTML = 'Cliente <span class="font-bold text-amber-600">(obligatorio para fiado)</span>';
+                clientInput.classList.remove('border-slate-200', 'bg-slate-50');
+                clientInput.classList.add('border-amber-400', 'bg-amber-50/40');
+            }
+        }
+
+        function updateSalePreview() {
+            const id = document.getElementById('sale-product').value;
+            const prod = products.find(p => p.id === id);
+            const grams = parseFloat(document.getElementById('sale-grams').value) || 0;
+            const priceKg = parseFloat(document.getElementById('sale-price-kg').value) || 0;
+
+            if (!prod || grams <= 0) {
+                document.getElementById('preview-total').textContent = '$ 0';
+                document.getElementById('preview-profit').textContent = '$ 0';
+                return;
+            }
+            const total = (grams / 1000) * priceKg;
+            const cost = (grams / 1000) * prod.costPerKg;
+            const profit = total - cost;
+
+            document.getElementById('preview-total').textContent = formatARS(total);
+            document.getElementById('preview-profit').textContent = formatARS(profit);
+        }
+
+        function resetSaleForm() {
+            document.getElementById('sale-grams').value = '';
+            document.getElementById('sale-client').value = '';
+            document.getElementById('sale-note').value = '';
+            setPaymentStatus('pagado');
+            onSaleProductChange();
+        }
+
+        function registerSale() {
+            const id = document.getElementById('sale-product').value;
+            const prod = products.find(p => p.id === id);
+            if (!prod) return showToast('Seleccioná un producto', 'error');
+
+            const grams = Math.round(parseFloat(document.getElementById('sale-grams').value) || 0);
+            if (grams <= 0) return showToast('Ingresá una cantidad en gramos mayor a 0', 'error');
+            if (grams > prod.stock) return showToast(`Stock insuficiente. Hay ${prod.stock} g disponibles`, 'error');
+
+            const client = document.getElementById('sale-client').value.trim();
+            if (currentPaymentStatus === 'pendiente' && !client) {
+                document.getElementById('sale-client').focus();
+                return showToast('Ingresá el nombre del cliente para registrar el fiado', 'error');
+            }
+
+            const priceKg = parseFloat(document.getElementById('sale-price-kg').value) || prod.pricePerKg;
+            const total = (grams / 1000) * priceKg;
+            const cost = (grams / 1000) * prod.costPerKg;
+            const profit = total - cost;
+            const note = document.getElementById('sale-note').value.trim();
+            const nowIso = new Date().toISOString();
+
+            // Descontar stock
+            prod.stock -= grams;
+            saveProducts();
+
+            // Guardar venta
+            const sale = {
+                id: 's_' + Date.now(),
+                date: nowIso,
+                productId: prod.id,
+                productName: prod.name,
+                grams,
+                pricePerKg: priceKg,
+                costPerKg: prod.costPerKg,
+                total,
+                profit,
+                paymentMethod: currentPaymentMethod,
+                paymentStatus: currentPaymentStatus,
+                client,
+                paidAt: currentPaymentStatus === 'pagado' ? nowIso : null,
+                note
+            };
+            sales.unshift(sale);
+            saveSales();
+
+            showToast(currentPaymentStatus === 'pagado'
+                ? `Venta registrada: ${formatARS(total)}`
+                : `Venta fiada a ${client}: ${formatARS(total)}`);
+            resetSaleForm();
+            populateSaleSelect();
+            renderStats();
+        }
+
+        // ==========================================
+        // PESTAÑA 2: STOCK / PRODUCTOS
+        // ==========================================
+        function renderProducts() {
+            const container = document.getElementById('products-list');
+            container.innerHTML = '';
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400 font-medium">
+                        No tenés productos cargados. Tocá "+ Nuevo" para agregar uno.
+                    </div>`;
+                return;
+            }
+            products.forEach(p => {
+                const isLow = p.stock <= (p.minStock ?? 500);
+                const margin = p.pricePerKg - p.costPerKg;
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl p-4 shadow-sm border ${isLow ? 'border-amber-300 bg-amber-50/20' : 'border-slate-100'} space-y-3`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                                ${p.name}
+                                ${isLow ? '<span class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Bajo</span>' : ''}
+                            </div>
+                            <div class="text-xs font-semibold ${isLow ? 'text-amber-700' : 'text-teal-700'} mt-0.5">
+                                Stock: ${formatGrams(p.stock)}
+                            </div>
+                        </div>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="openProductModal('${p.id}')" class="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="deleteProduct('${p.id}')" class="p-2 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2 text-[11px]">
+                        <div>
+                            <div class="text-slate-400 font-medium">Costo/kg</div>
+                            <div class="font-bold text-slate-700">${formatARS(p.costPerKg)}</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400 font-medium">Venta/kg</div>
+                            <div class="font-bold text-teal-700">${formatARS(p.pricePerKg)}</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400 font-medium">Ganancia/kg</div>
+                            <div class="font-bold text-emerald-600">${formatARS(margin)}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openRestockModal('${p.id}')" class="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Reponer stock
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function openProductModal(id = null) {
+            const title = document.getElementById('modal-product-title');
+            if (id) {
+                const p = products.find(x => x.id === id);
+                if (!p) return;
+                title.textContent = 'Editar Producto';
+                document.getElementById('prod-id').value = p.id;
+                document.getElementById('prod-name').value = p.name;
+                document.getElementById('prod-stock').value = p.stock;
+                document.getElementById('prod-min-stock').value = p.minStock ?? 500;
+                document.getElementById('prod-cost').value = p.costPerKg;
+                document.getElementById('prod-price').value = p.pricePerKg;
+            } else {
+                title.textContent = 'Nuevo Producto';
+                document.getElementById('prod-id').value = '';
+                document.getElementById('prod-name').value = '';
+                document.getElementById('prod-stock').value = '';
+                document.getElementById('prod-min-stock').value = 500;
+                document.getElementById('prod-cost').value = '';
+                document.getElementById('prod-price').value = '';
+            }
+            openModal('modal-product');
+        }
+
+        function saveProduct() {
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const stock = Math.max(0, Math.round(parseFloat(document.getElementById('prod-stock').value) || 0));
+            const minStock = Math.max(0, Math.round(parseFloat(document.getElementById('prod-min-stock').value) || 500));
+            const costPerKg = parseFloat(document.getElementById('prod-cost').value) || 0;
+            const pricePerKg = parseFloat(document.getElementById('prod-price').value) || 0;
+
+            if (!name) return showToast('Ingresá el nombre del producto', 'error');
+            if (pricePerKg <= 0) return showToast('Ingresá un precio de venta válido', 'error');
+
+            if (id) {
+                const p = products.find(x => x.id === id);
+                if (p) {
+                    p.name = name;
+                    p.stock = stock;
+                    p.minStock = minStock;
+                    p.costPerKg = costPerKg;
+                    p.pricePerKg = pricePerKg;
+                }
+                showToast('Producto actualizado');
+            } else {
+                products.push({
+                    id: 'p_' + Date.now(),
+                    name,
+                    stock,
+                    minStock,
+                    costPerKg,
+                    pricePerKg
+                });
+                showToast('Producto agregado');
+            }
+            saveProducts();
+            closeModal('modal-product');
+            renderProducts();
+            populateSaleSelect();
+            renderStats();
+        }
+
+        function deleteProduct(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            openConfirm('¿Eliminar producto?', `Se borrará "${p.name}" de tu lista de stock.`, () => {
+                products = products.filter(x => x.id !== id);
+                saveProducts();
+                renderProducts();
+                populateSaleSelect();
+                renderStats();
+                showToast('Producto eliminado');
+            });
+        }
+
+        function openRestockModal(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('restock-id').value = p.id;
+            document.getElementById('restock-name').textContent = p.name;
+            document.getElementById('restock-grams').value = '';
+            openModal('modal-restock');
+        }
+
+        function setRestockVal(val) {
+            document.getElementById('restock-grams').value = val;
+        }
+
+        function confirmRestock() {
+            const id = document.getElementById('restock-id').value;
+            const grams = Math.round(parseFloat(document.getElementById('restock-grams').value) || 0);
+            if (grams <= 0) return showToast('Ingresá una cantidad mayor a 0', 'error');
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            p.stock += grams;
+            saveProducts();
+            closeModal('modal-restock');
+            renderProducts();
+            populateSaleSelect();
+            renderStats();
+            showToast(`Se sumaron ${grams} g a ${p.name}`);
+        }
+
+        // ==========================================
+        // PESTAÑA: DEUDAS / PAGOS PENDIENTES
+        // ==========================================
+        function renderDeudas() {
+            const query = (document.getElementById('deudas-search')?.value || '').trim().toLowerCase();
+            const pending = sales.filter(s => (s.paymentStatus || 'pagado') === 'pendiente');
+
+            const totalAll = pending.reduce((sum, s) => sum + s.total, 0);
+            document.getElementById('deudas-total-amount').textContent = formatARS(totalAll);
+            document.getElementById('deudas-total-count').textContent = `${pending.length} ${pending.length === 1 ? 'venta' : 'ventas'}`;
+
+            const filtered = query
+                ? pending.filter(s => (s.client || 'Sin nombre').toLowerCase().includes(query))
+                : pending;
+
+            // Agrupar por cliente
+            const byClientMap = {};
+            filtered.forEach(s => {
+                const name = s.client || 'Sin nombre';
+                if (!byClientMap[name]) {
+                    byClientMap[name] = { name, total: 0, count: 0, ids: [] };
+                }
+                byClientMap[name].total += s.total;
+                byClientMap[name].count++;
+                byClientMap[name].ids.push(s.id);
+            });
+
+            const byClientContainer = document.getElementById('deudas-by-client');
+            byClientContainer.innerHTML = '';
+            const clientsArr = Object.values(byClientMap).sort((a, b) => b.total - a.total);
+
+            if (clientsArr.length > 0) {
+                clientsArr.forEach(c => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200 flex items-center justify-between gap-2';
+                    const safeName = c.name.replace(/'/g, "\\'");
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-4 h-4 text-amber-500"></i>
+                                ${c.name}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5">
+                                ${c.count} ${c.count === 1 ? 'venta pendiente' : 'ventas pendientes'}
+                            </div>
+                        </div>
+                        <div class="text-right flex items-center gap-2">
+                            <div class="font-extrabold text-sm text-amber-700">${formatARS(c.total)}</div>
+                            ${c.count > 1 ? `
+                            <button type="button" onclick="markClientAsPaid('${safeName}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl active:scale-95 transition shadow-sm">
+                                Cobrar todo
+                            </button>` : ''}
+                        </div>
+                    `;
+                    byClientContainer.appendChild(card);
+                });
+            }
+
+            // Detalle individual
+            const listContainer = document.getElementById('deudas-list');
+            listContainer.innerHTML = '';
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400 font-medium">
+                        ${pending.length === 0 ? '¡Excelente! No tenés deudas pendientes.' : 'No se encontraron deudas para esa búsqueda.'}
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            filtered.forEach(s => {
+                const d = new Date(s.date);
+                const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-3.5 shadow-sm border border-amber-100 space-y-2.5';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="font-bold text-sm text-slate-800">${s.client || 'Sin nombre'}</div>
+                            <div class="text-xs font-medium text-slate-600">${s.productName} • <span class="text-teal-700 font-semibold">${s.grams} g</span></div>
+                            <div class="text-[11px] text-slate-400">${fecha} • ${s.paymentMethod}</div>
+                            ${s.note ? `<div class="text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded-lg inline-block">📝 ${s.note}</div>` : ''}
+                        </div>
+                        <div class="text-right">
+                            <div class="font-extrabold text-base text-slate-900">${formatARS(s.total)}</div>
+                            <span class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Pendiente</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="markSaleAsPaid('${s.id}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> Marcar como pagado
+                    </button>
+                `;
+                listContainer.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function markSaleAsPaid(id) {
+            const s = sales.find(x => x.id === id);
+            if (!s) return;
+            openConfirm(
+                '¿Marcar como pagado?',
+                `Se registrará el cobro de ${formatARS(s.total)} a ${s.client || 'cliente'}.`,
+                () => {
+                    s.paymentStatus = 'pagado';
+                    s.paidAt = new Date().toISOString();
+                    saveSales();
+                    renderStats();
+                    renderDeudas();
+                    renderHistory();
+                    showToast(`Cobro registrado: ${formatARS(s.total)}`);
+                },
+                'Confirmar cobro',
+                'bg-emerald-600 text-white'
+            );
+        }
+
+        function markClientAsPaid(clientName) {
+            const clientSales = sales.filter(s => (s.paymentStatus || 'pagado') === 'pendiente' && (s.client || 'Sin nombre') === clientName);
+            if (clientSales.length === 0) return;
+            const total = clientSales.reduce((sum, s) => sum + s.total, 0);
+            openConfirm(
+                `¿Cobrar todo a ${clientName}?`,
+                `Se marcarán ${clientSales.length} ventas como pagadas por un total de ${formatARS(total)}.`,
+                () => {
+                    const nowIso = new Date().toISOString();
+                    clientSales.forEach(s => {
+                        s.paymentStatus = 'pagado';
+                        s.paidAt = nowIso;
+                    });
+                    saveSales();
+                    renderStats();
+                    renderDeudas();
+                    renderHistory();
+                    showToast(`Cobrado ${formatARS(total)} a ${clientName}`);
+                },
+                'Cobrar todo',
+                'bg-emerald-600 text-white'
+            );
+        }
+
+        // ==========================================
+        // PESTAÑA 3: HISTORIAL Y BACKUP
+        // ==========================================
+        function setHistoryPeriod(period) {
+            currentHistoryPeriod = period;
+            ['hoy', 'mes', 'todo'].forEach(p => {
+                document.getElementById(`flt-${p}`).className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500 transition';
+            });
+            document.getElementById(`flt-${period}`).className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-sm transition';
+            renderHistory();
+        }
+
+        function setHistoryStatus(status) {
+            currentHistoryStatus = status;
+            ['todas', 'pagado', 'pendiente'].forEach(st => {
+                document.getElementById(`flt-st-${st}`).className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500 transition';
+            });
+            const active = document.getElementById(`flt-st-${status}`);
+            if (status === 'pagado') active.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700 shadow-sm transition';
+            else if (status === 'pendiente') active.className = 'py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-700 shadow-sm transition';
+            else active.className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition';
+            renderHistory();
+        }
+
+        function getFilteredSales() {
+            const now = new Date();
+            const todayStr = now.toISOString().slice(0, 10);
+            const monthStr = now.toISOString().slice(0, 7);
+            const payFilter = document.getElementById('flt-payment').value;
+
+            return sales.filter(s => {
+                if (currentHistoryPeriod === 'hoy' && s.date.slice(0, 10) !== todayStr) return false;
+                if (currentHistoryPeriod === 'mes' && s.date.slice(0, 7) !== monthStr) return false;
+                if (payFilter !== 'Todos' && s.paymentMethod !== payFilter) return false;
+                const st = s.paymentStatus || 'pagado';
+                if (currentHistoryStatus !== 'todas' && st !== currentHistoryStatus) return false;
+                return true;
+            });
+        }
+
+        function renderHistory() {
+            const list = getFilteredSales();
+            const container = document.getElementById('sales-list');
+            container.innerHTML = '';
+
+            let total = 0, profit = 0;
+            list.forEach(s => {
+                total += s.total;
+                profit += s.profit;
+            });
+
+            document.getElementById('history-summary-text').textContent = `${list.length} ${list.length === 1 ? 'venta' : 'ventas'} mostradas`;
+            document.getElementById('hist-total').textContent = formatARS(total);
+            document.getElementById('hist-profit').textContent = formatARS(profit);
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400 font-medium">
+                        No hay ventas para este filtro.
+                    </div>`;
+                return;
+            }
+
+            list.forEach(s => {
+                const d = new Date(s.date);
+                const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+                const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                const isPaid = (s.paymentStatus || 'pagado') === 'pagado';
+
+                const item = document.createElement('div');
+                item.className = `bg-white rounded-2xl p-3.5 shadow-sm border ${isPaid ? 'border-slate-100' : 'border-amber-200'} space-y-2`;
+                item.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-sm text-slate-800">${s.productName}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                    ${isPaid ? 'Pagado' : 'Pendiente'}
+                                </span>
+                            </div>
+                            ${s.client ? `<div class="text-xs font-semibold text-slate-600 flex items-center gap-1"><i data-lucide="user" class="w-3 h-3 text-slate-400"></i> ${s.client}</div>` : ''}
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                                <span class="font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">${s.grams} g</span>
+                                <span class="font-medium bg-slate-100 px-2 py-0.5 rounded-full">${s.paymentMethod}</span>
+                                <span>${fecha} ${hora}</span>
+                            </div>
+                            ${s.note ? `<p class="text-[11px] text-slate-500 italic">"${s.note}"</p>` : ''}
+                        </div>
+                        <div class="text-right flex flex-col items-end justify-between gap-1.5">
+                            <div>
+                                <div class="font-extrabold text-sm text-slate-900">${formatARS(s.total)}</div>
+                                <div class="text-[11px] font-bold text-emerald-600">+${formatARS(s.profit)}</div>
+                            </div>
+                            <button type="button" onclick="deleteSale('${s.id}')" class="text-[10px] font-bold text-red-500 hover:bg-red-50 px-2 py-1 rounded-lg transition flex items-center gap-1">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Anular
+                            </button>
+                        </div>
+                    </div>
+                    ${!isPaid ? `
+                    <button type="button" onclick="markSaleAsPaid('${s.id}')" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Marcar como pagado
+                    </button>` : ''}
+                `;
+                container.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function deleteSale(id) {
+            const s = sales.find(x => x.id === id);
+            if (!s) return;
+            openConfirm('¿Anular esta venta?', `Se devolverán ${s.grams} g al stock de "${s.productName}".`, () => {
+                const prod = products.find(p => p.id === s.productId);
+                if (prod) {
+                    prod.stock += s.grams;
+                    saveProducts();
+                }
+                sales = sales.filter(x => x.id !== id);
+                saveSales();
+                renderHistory();
+                renderStats();
+                showToast('Venta anulada y stock restaurado');
+            });
+        }
+
+        // ==========================================
+        // EXPORTAR CSV / JSON E IMPORTAR JSON
+        // ==========================================
+        function exportCSV() {
+            if (sales.length === 0) return showToast('No hay ventas para exportar', 'error');
+            const headers = ['Fecha', 'Hora', 'Cliente', 'Producto', 'Gramos', 'Precio x kg', 'Total Cobrado', 'Ganancia', 'Medio de Pago', 'Estado de Pago', 'Fecha de Pago', 'Nota'];
+            const rows = sales.map(s => {
+                const d = new Date(s.date);
+                const st = (s.paymentStatus || 'pagado') === 'pagado' ? 'Pagado' : 'Pendiente';
+                const paidDate = s.paidAt ? new Date(s.paidAt).toLocaleDateString('es-AR') : '';
+                return [
+                    d.toLocaleDateString('es-AR'),
+                    d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+                    `"${(s.client || '').replace(/"/g, '""')}"`,
+                    `"${s.productName.replace(/"/g, '""')}"`,
+                    s.grams,
+                    s.pricePerKg,
+                    Math.round(s.total),
+                    Math.round(s.profit),
+                    s.paymentMethod,
+                    st,
+                    paidDate,
+                    `"${(s.note || '').replace(/"/g, '""')}"`
+                ].join(';');
+            });
+            const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            downloadFile(csv, `limpioapp_ventas_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV descargado');
+        }
+
+        function exportJSON() {
+            const backup = { products, sales, exportedAt: new Date().toISOString() };
+            downloadFile(JSON.stringify(backup, null, 2), `limpioapp_backup_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+            showToast('Backup JSON descargado');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.products) && Array.isArray(data.sales)) {
+                        products = data.products;
+                        sales = data.sales;
+                        saveProducts();
+                        saveSales();
+                        renderStats();
+                        renderHistory();
+                        populateSaleSelect();
+                        showToast('Backup restaurado correctamente');
+                    } else {
+                        showToast('Formato de archivo inválido', 'error');
+                    }
+                } catch (err) {
+                    showToast('Error al leer el archivo JSON', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Inicialización
+        window.onload = function() {
+            loadData();
+            populateSaleSelect();
+            renderStats();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
